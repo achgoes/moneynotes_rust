@@ -6,15 +6,59 @@ use axum::{
     Router,
 };
 use db::AppState;
-use std::env;
+use std::collections::HashMap;
+use std::{env, fs};
 use tower_http::services::{ServeDir, ServeFile};
+
+/// Reads key=value pairs from `.env` in the working or parent directory.
+fn load_dotenv() -> HashMap<String, String> {
+    let mut vars = HashMap::new();
+    let Some(content) = [".env", "../.env"]
+        .iter()
+        .find_map(|path| fs::read_to_string(path).ok())
+    else {
+        return vars;
+    };
+
+    for raw_line in content.trim_start_matches('\u{feff}').lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line
+            .strip_prefix("export ")
+            .map(str::trim_start)
+            .unwrap_or(line);
+        let Some((raw_key, raw_val)) = line.split_once('=') else {
+            continue;
+        };
+        let key = raw_key.trim();
+        if key.is_empty() {
+            continue;
+        }
+        let mut val = raw_val.trim();
+        if (val.starts_with('"') && val.ends_with('"') && val.len() >= 2)
+            || (val.starts_with('\'') && val.ends_with('\'') && val.len() >= 2)
+        {
+            val = &val[1..val.len() - 1];
+        }
+        vars.insert(key.to_string(), val.to_string());
+    }
+    vars
+}
+
+fn get_env(key: &str, dotenv: &HashMap<String, String>) -> Option<String> {
+    env::var(key).ok().or_else(|| dotenv.get(key).cloned())
+}
 
 #[tokio::main]
 async fn main() {
-    let database_url = env::var("DATABASE_URL")
-        .expect("DATABASE_URL environment variable must be set");
-    let port = env::var("PORT").unwrap_or_else(|_| "3030".to_string());
-    let static_dir = env::var("STATIC_DIR").unwrap_or_else(|_| "../moneynotes/dist".to_string());
+    let dotenv = load_dotenv();
+    let database_url = get_env("DATABASE_URL", &dotenv)
+        .expect("DATABASE_URL environment variable must be set (or defined in .env)");
+    let port = get_env("PORT", &dotenv).unwrap_or_else(|| "3030".to_string());
+    let static_dir =
+        get_env("STATIC_DIR", &dotenv).unwrap_or_else(|| "../moneynotes/dist".to_string());
 
     let state = AppState::new(database_url);
     match state.get_client().await {

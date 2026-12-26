@@ -19,7 +19,7 @@ Untuk detail isi setiap file, nomor baris fungsi/struct/komponen, kontrak REST A
 
 | Kebutuhan Modifikasi | File Target | Catatan Penting |
 |---|---|---|
-| Tambah/ubah route API atau static serving | `api/src/main.rs` | Hanya 63 baris; `STATIC_DIR` default `"../moneynotes/dist"` |
+| Tambah/ubah route API atau static serving | `api/src/main.rs` | 107 baris (termasuk loader `.env`); `STATIC_DIR` default `"../moneynotes/dist"` |
 | Koneksi DB, `AppState`, `SessionUser`, `Wallet` | `api/src/db.rs` | Ubah `Wallet` juga di `moneynotes/src/models.rs` |
 | Endpoint login/register/logout/me | `api/src/handlers.rs` (L138–L230) | Session disimpan di memori (`RwLock<HashMap>`) |
 | Endpoint dashboard & agregasi grafik | `api/src/handlers.rs` (L232–L395) | Return `saldo_kumulatif`, `annual`, `weekly`, `daily` |

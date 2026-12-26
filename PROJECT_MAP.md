@@ -8,6 +8,8 @@
 
 ```text
 moneynotes-rust/
+├── .env.example                # Template konfigurasi environment (aman untuk Git)
+├── .gitignore                  # Abaikan .env, target/, dan moneynotes/dist/
 ├── AGENTS.md                   # Instruksi otomatis AI (dibaca pertama kali)
 ├── PROJECT_MAP.md              # Peta detail file, baris, API, & skema DB (file ini)
 ├── README.md                   # Dokumentasi umum & cara menjalankan
@@ -15,7 +17,7 @@ moneynotes-rust/
 │   ├── Cargo.toml
 │   ├── Cargo.lock
 │   └── src/
-│       ├── main.rs             # (63 baris) Router Axum, wiring state, ServeDir dist/
+│       ├── main.rs             # (107 baris) Loader .env, router Axum, wiring state, ServeDir dist/
 │       ├── db.rs               # (93 baris) AppState, SessionUser, Wallet, koneksi PostgreSQL
 │       └── handlers.rs         # (972 baris) Semua handler REST API & helper validasi/tanggal
 └── moneynotes/                 # Frontend Rust WASM (crate: moneynotes, Leptos 0.7 CSR)
@@ -39,8 +41,9 @@ moneynotes-rust/
 
 **Dependensi (`Cargo.toml`)**: `axum 0.8`, `serde 1` (`derive`), `serde_json 1`, `tokio 1` (`rt-multi-thread`, `macros`, `net`, `sync`), `tokio-postgres 0.7`, `tower-http 0.6` (`fs`), `uuid 1` (`v4`).
 
-### `api/src/main.rs` (63 baris)
-- Membaca env: `DATABASE_URL` (wajib), `PORT` (default `3030`), `STATIC_DIR` (default `"../moneynotes/dist"`).
+### `api/src/main.rs` (107 baris)
+- Membaca file `.env` (dari `.` atau `../.env`) sebagai fallback bila environment variable belum diset (`load_dotenv()`, `get_env()`).
+- Membaca konfigurasi: `DATABASE_URL` (wajib), `PORT` (default `3030`), `STATIC_DIR` (default `"../moneynotes/dist"`).
 - Inisialisasi `AppState`, melakukan pengecekan awal koneksi PostgreSQL (gagal awal hanya warning, retry per request).
 - Mendaftarkan route `/api/*` (lihat bagian 4) dan fallback static file SPA `ServeDir::new(&static_dir).fallback(ServeFile::new("{static_dir}/index.html"))`.
 
